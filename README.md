@@ -41,7 +41,7 @@ src/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/GreenCycle-Frontend.git
+git clone https://github.com/sugamghale/GreenCycle-Frontend.git
 cd GreenCycle-Frontend
 ```
 
