@@ -1,14 +1,16 @@
-import Layout from './layouts/Layout'
-import AppRoutes from './routes/appRoutes'
+import { BrowserRouter } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext.jsx";
+import { RequestsProvider } from "./context/RequestsContext.jsx";
+import AppRoutes from "./routes/appRoutes.jsx";
 
-function App() {
+export default function App() {
   return (
-    <Layout>
-     <AppRoutes/>
-    </Layout>
-  )
+    <BrowserRouter>
+      <AuthProvider>
+        <RequestsProvider>
+          <AppRoutes />
+        </RequestsProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
-
-export default App
-
-
