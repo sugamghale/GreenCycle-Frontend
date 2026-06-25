@@ -17,7 +17,7 @@ function useInView(threshold = 0.2) {
           obs.unobserve(el);
         }
       },
-      { threshold }
+      { threshold },
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -71,7 +71,15 @@ function Reveal({ children, delay = 0, className = "" }) {
 /* ───────────────────────── Icons (inline SVG, no deps) ───────────────────────── */
 const Icon = {
   Truck: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...p}
+    >
       <path d="M1 3h13v13H1z" />
       <path d="M14 8h4l3 3v5h-7" />
       <circle cx="5.5" cy="18.5" r="1.5" />
@@ -79,7 +87,15 @@ const Icon = {
     </svg>
   ),
   Recycle: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...p}
+    >
       <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
       <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12" />
       <path d="M14 16l-3 3 3 3" />
@@ -89,37 +105,85 @@ const Icon = {
     </svg>
   ),
   MapPin: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...p}
+    >
       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1 1 18 0Z" />
       <circle cx="12" cy="10" r="3" />
     </svg>
   ),
   Bell: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...p}
+    >
       <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
       <path d="M13.73 21a2 2 0 0 1-3.46 0" />
     </svg>
   ),
   Leaf: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...p}
+    >
       <path d="M11 20A7 7 0 0 1 4 13c0-6 7-13 13-13 0 6-1 9-4 13a7 7 0 0 1-2 7Z" />
       <path d="M4 13c5 0 9-1 13-5" />
     </svg>
   ),
   Calendar: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...p}
+    >
       <rect x="3" y="4" width="18" height="18" rx="2" />
       <path d="M16 2v4M8 2v4M3 10h18" />
     </svg>
   ),
   CheckCircle: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...p}
+    >
       <path d="M21.801 10A10 10 0 1 1 17 3.335" />
       <path d="m9 11 3 3L22 4" />
     </svg>
   ),
   ArrowRight: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...p}
+    >
       <path d="M5 12h14M12 5l7 7-7 7" />
     </svg>
   ),
@@ -133,7 +197,9 @@ function FeatureCard({ icon: I, title, desc, delay }) {
         <div className="w-12 h-12 rounded-xl bg-[#eaf3de] text-[#2d8a47] flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-[#2d8a47] group-hover:text-white transition-all duration-300">
           <I className="w-6 h-6" />
         </div>
-        <h3 className="font-['Sora'] text-lg font-bold text-[#1a2e1c] mb-1.5">{title}</h3>
+        <h3 className="font-['Sora'] text-lg font-bold text-[#1a2e1c] mb-1.5">
+          {title}
+        </h3>
         <p className="text-sm text-gray-500 leading-relaxed">{desc}</p>
       </div>
     </Reveal>
@@ -153,7 +219,9 @@ function Step({ number, icon: I, title, desc, delay }) {
             {number}
           </span>
         </div>
-        <h3 className="font-['Sora'] font-bold text-[#1a2e1c] mb-1.5">{title}</h3>
+        <h3 className="font-['Sora'] font-bold text-[#1a2e1c] mb-1.5">
+          {title}
+        </h3>
         <p className="text-sm text-gray-500 max-w-[200px]">{desc}</p>
       </div>
     </Reveal>
@@ -170,23 +238,22 @@ export default function Home() {
         { to: "/login", label: "Sign In", primary: false },
       ]
     : user.role === "resident"
-    ? [
-        { to: "/request-pickup", label: "Request a Pickup", primary: true },
-        { to: "/track-request", label: "Track a Request", primary: false },
-      ]
-    : user.role === "admin"
-    ? [{ to: "/admin", label: "Go to Admin Panel", primary: true }]
-    : [{ to: "/collector", label: "Go to Collector Panel", primary: true }];
+      ? [
+          { to: "/request-pickup", label: "Request a Pickup", primary: true },
+          { to: "/track-request", label: "Track a Request", primary: false },
+        ]
+      : user.role === "admin"
+        ? [{ to: "/admin", label: "Go to Admin Panel", primary: true }]
+        : [{ to: "/collector", label: "Go to Collector Panel", primary: true }];
 
   return (
     <div className="overflow-hidden">
       {/* ───────────── HERO ───────────── */}
       <section className="relative">
         <div
-          className="relative min-h-[560px] flex items-center bg-cover bg-center"
+          className="relative min-h-[560px] flex items-center"
           style={{
-            backgroundImage:
-              "linear-gradient(120deg, rgba(15,36,23,0.92) 0%, rgba(15,36,23,0.78) 45%, rgba(15,36,23,0.45) 100%), url('https://images.unsplash.com/photo-1532996122724-ec3fb3a0d4b8?w=1600&q=80')",
+            backgroundColor: "#0d2415",
           }}
         >
           <div className="max-w-7xl mx-auto px-6 py-20 w-full">
@@ -238,12 +305,12 @@ export default function Home() {
       </section>
 
       {/* ───────────── STATS STRIP ───────────── */}
-      <section className="bg-[#0f2417] py-10">
+      <section className="bg-[#002C22] py-10">
         <div className="max-w-5xl mx-auto px-6 grid grid-cols-2 sm:grid-cols-4 gap-8 text-center">
           {[
-            { value: 12400, suffix: "+", label: "Pickups Completed" },
-            { value: 3200, suffix: "+", label: "Active Residents" },
-            { value: 86, suffix: "", label: "Collectors on Duty" },
+            { value: 3000, suffix: "+", label: "Pickups Completed" },
+            { value: 700, suffix: "+", label: "Active Residents" },
+            { value: 10, suffix: "+", label: "Collectors on Duty" },
             { value: 98, suffix: "%", label: "On-Time Rate" },
           ].map((s) => (
             <Reveal key={s.label}>
@@ -316,10 +383,34 @@ export default function Home() {
           </Reveal>
 
           <div className="flex flex-col sm:flex-row items-start gap-10 sm:gap-4">
-            <Step number="1" icon={Icon.Calendar} title="Request" desc="Submit your pickup details in a quick form." delay={0} />
-            <Step number="2" icon={Icon.Bell} title="Get Assigned" desc="A nearby collector is matched to your request." delay={120} />
-            <Step number="3" icon={Icon.Truck} title="Track Live" desc="Watch the collector's status update in real time." delay={240} />
-            <Step number="4" icon={Icon.CheckCircle} title="Collected" desc="Your waste is collected and logged as complete." delay={360} />
+            <Step
+              number="1"
+              icon={Icon.Calendar}
+              title="Request"
+              desc="Submit your pickup details in a quick form."
+              delay={0}
+            />
+            <Step
+              number="2"
+              icon={Icon.Bell}
+              title="Get Assigned"
+              desc="A nearby collector is matched to your request."
+              delay={120}
+            />
+            <Step
+              number="3"
+              icon={Icon.Truck}
+              title="Track Live"
+              desc="Watch the collector's status update in real time."
+              delay={240}
+            />
+            <Step
+              number="4"
+              icon={Icon.CheckCircle}
+              title="Collected"
+              desc="Your waste is collected and logged as complete."
+              delay={360}
+            />
           </div>
         </div>
       </section>

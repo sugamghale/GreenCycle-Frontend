@@ -67,8 +67,8 @@ export default function RequestPickup() {
     address: user?.address || "",
     wasteType: "",
     weight: "",
-    date: todayStr,
-    timeSlot: "morning",
+    date: "",
+    timeSlot: "",
     notes: "",
   });
 
@@ -252,6 +252,7 @@ export default function RequestPickup() {
                 onChange={handleChange}
                 className={`${inputBase} ${chevron} ${inputNormal}`}
               >
+                <option value="">Select Time</option>
                 {timeSlots.map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
