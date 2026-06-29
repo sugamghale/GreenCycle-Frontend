@@ -1,58 +1,56 @@
 import { createContext, useContext, useState } from "react";
+import axios from "axios";
 
 const AuthContext = createContext(null);
-
-// Mock user directory — username/password per role.
-// In a real app this would be a backend call.
-const MOCK_USERS = {
-  resident: {
-    username: "resident1",
-    password: "1234",
-    role: "resident",
-    fullName: "",
-    phone: "",
-    address: "",
-    email: "resident1@greencycle.np",
-  },
-  admin: {
-    username: "admin1",
-    password: "1234",
-    role: "admin",
-    fullName: "",
-    email: "admin1@greencycle.np",
-    department: "Operations",
-  },
-  collector: {
-    username: "collector1",
-    password: "1234",
-    role: "collector",
-    fullName: "Rajan Bhandari",
-    email: "collector1@greencycle.np",
-    zone: "Kathmandu Valley – Zone 3",
-    vehicle: "Collection Truck #07",
-  },
-};
+const API_BASE_URL = "/api";
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null); // null = logged out
+  const [user, setUser] = useState(null);
   const [loginError, setLoginError] = useState("");
 
-  function login({ userType, username, password }) {
-    const candidate = MOCK_USERS[userType];
-    if (
-      candidate &&
-      candidate.username === username.trim() &&
-      candidate.password === password
-    ) {
-      setUser(candidate);
+  async function login(credentials) {
+    try {
+      // Get the string typed in the input box
+      const rawUsername = credentials.username || credentials.email || "";
+
+      // 🚀 THE CRITICAL ALIGNMENT: Send it as 'email' because Flask expects 'email'
+      const response = await axios.post(`${API_BASE_URL}/auth/login`, {
+        email: rawUsername.trim(), // 👈 Changed from 'username' to 'email'
+        password: credentials.password,
+      });
+
+      const { access_token, user: userData } = response.data;
+
+      // Normalize role: backend uses "customer" but frontend uses "resident"
+      const normalizedRole =
+        userData?.role === "customer" || userData?.user_type === "customer"
+          ? "resident"
+          : userData?.role || userData?.user_type || credentials.userType;
+
+      const normalizedUser = {
+        ...userData,
+        role: normalizedRole,
+      };
+
+      // Save token and state
+      localStorage.setItem("token", access_token);
+      setUser(normalizedUser);
       setLoginError("");
-      return { success: true, role: candidate.role };
+
+      return {
+        success: true,
+        role: normalizedRole,
+      };
+    } catch (error) {
+      const errorMsg =
+        error.response?.data?.message || "Invalid username or password.";
+      setLoginError(errorMsg);
+      return { success: false };
     }
-    setLoginError("Invalid username or password for the selected role.");
-    return { success: false };
   }
 
   function logout() {
+    localStorage.removeItem("token");
     setUser(null);
     setLoginError("");
   }
