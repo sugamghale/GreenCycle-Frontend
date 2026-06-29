@@ -196,7 +196,7 @@ export default function CollectorPanel() {
     <div className="min-h-screen flex bg-[#F5F6F5]">
       <aside className="w-44 bg-[#0f2417] text-white flex flex-col px-5 py-6">
         <p className="text-[11px] tracking-wide text-[#7fae8c] uppercase mb-1">Collector Panel</p>
-        <p className="font-['Sora'] text-lg font-bold text-white mb-8">{user.fullName.split(" ")[0]}</p>
+        <p className="font-heading text-lg font-bold text-white mb-8">{user.fullName.split(" ")[0]}</p>
 
         <nav className="flex flex-col gap-1">
           {SIDEBAR_LINKS.map((link) => {
@@ -220,7 +220,7 @@ export default function CollectorPanel() {
 
       <div className="flex-1">
         <div className="flex items-center justify-between px-8 py-5 bg-[#F5F6F5]">
-          <h1 className="font-['Sora'] text-2xl font-bold text-[#1a2e1c]">{TITLES[activeTab]}</h1>
+          <h1 className="font-heading text-2xl font-bold text-[#1a2e1c]">{TITLES[activeTab]}</h1>
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-[#b5713a] text-white flex items-center justify-center font-semibold text-sm">
               {user.fullName[0]}
