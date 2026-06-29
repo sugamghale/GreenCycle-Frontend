@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import axios from "axios";
 import { useAuth } from "../context/AuthContext.jsx";
-import { useRequests } from "../context/RequestsContext.jsx";
 
 function Field({ label, optional, error, children }) {
   return (
@@ -24,28 +24,31 @@ const inputNormal = "border-gray-300";
 const chevron =
   "appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] pr-9";
 
-function SuccessScreen({ refNumber, phone, onReset }) {
+function SuccessScreen({ refNumber, onReset }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-10 max-w-xl mx-auto text-center">
       <div className="w-16 h-16 rounded-full bg-[#eaf3de] flex items-center justify-center mx-auto mb-5">
         <svg viewBox="0 0 32 32" fill="none" className="w-8 h-8">
           <circle cx="16" cy="16" r="14" fill="#2d8a47" />
-          <path d="M10 16.5l4.5 4.5 7.5-9" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M10 16.5l4.5 4.5 7.5-9"
+            stroke="#fff"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </div>
-      <h2 className="font-['Sora'] text-2xl font-bold text-[#1a2e1c] mb-1.5">
+      <h2 className="font-heading text-2xl font-bold text-[#1a2e1c] mb-1.5">
         Pickup Request Submitted!
       </h2>
       <p className="text-sm text-gray-500 mb-1">
-        Your request has been received. A collector will be assigned shortly.
+        Your request has been saved to the live database successfully.
       </p>
       <span className="inline-block bg-[#eaf3de] text-[#2d8a47] font-semibold text-sm px-4 py-1.5 rounded-full my-3">
-        Ref: #{refNumber}
+        Request ID: #{refNumber}
       </span>
-      <p className="text-xs text-gray-400 mb-6">
-        You'll receive a confirmation on{" "}
-        <strong className="text-gray-600">{phone}</strong>
-      </p>
+      <div className="mb-6"></div>
       <button
         onClick={onReset}
         className="bg-[#2d8a47] text-white text-sm font-medium px-6 py-2.5 rounded-lg hover:bg-[#256e3a] transition-colors"
@@ -58,41 +61,25 @@ function SuccessScreen({ refNumber, phone, onReset }) {
 
 export default function RequestPickup() {
   const { user } = useAuth();
-  const { addRequest } = useRequests();
   const todayStr = new Date().toISOString().split("T")[0];
 
   const [form, setForm] = useState({
-    fullName: user?.fullName || "",
+    fullName: user?.fullName || user?.name || user?.username || "",
     phone: user?.phone || "",
-    address: user?.address || "",
-    wasteType: "",
-    weight: "",
-    date: "",
-    timeSlot: "",
+    user_address_id: "",
+    category_id: "",
+    estimated_weight_kg: "",
+    date: todayStr,
+    timeSlot: "morning",
     notes: "",
   });
 
+  const [userAddresses, setUserAddresses] = useState([]);
+  const [wasteCategories, setWasteCategories] = useState([]);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [refNumber, setRefNumber] = useState("");
-
-  const wasteTypes = [
-    { value: "Plastic", label: "Recyclable - Plastic" },
-    { value: "Organic", label: "Organic / Kitchen Waste" },
-    { value: "Metal", label: "Recyclable - Metal" },
-    { value: "Electronic", label: "Electronic Waste (E-Waste)" },
-    { value: "Construction", label: "Construction Debris" },
-    { value: "Hazardous", label: "Hazardous Material" },
-  ];
-
-  const weightRanges = [
-    { value: "lt5", label: "Less than 5 kg" },
-    { value: "5-15", label: "5 – 15 kg" },
-    { value: "15-30", label: "15 – 30 kg" },
-    { value: "30-60", label: "30 – 60 kg" },
-    { value: "gt60", label: "More than 60 kg" },
-  ];
 
   const timeSlots = [
     { value: "morning", label: "Morning (6am – 10am)" },
@@ -100,6 +87,35 @@ export default function RequestPickup() {
     { value: "afternoon", label: "Afternoon (2pm – 6pm)" },
     { value: "evening", label: "Evening (6pm – 8pm)" },
   ];
+
+  // Fetch dynamic addresses and categories from backend schemas on load
+  useEffect(() => {
+    async function fetchFormOptions() {
+      try {
+        const token = localStorage.getItem("token");
+        const headers = { Authorization: `Bearer ${token}` };
+
+        const [addrRes, catRes] = await Promise.all([
+          axios
+            .get("/api/locations/user-addresses", {
+              headers,
+            })
+            .catch(() => ({ data: [] })),
+          axios
+            .get("/api/collections/categories", {
+              headers,
+            })
+            .catch(() => ({ data: [] })),
+        ]);
+
+        setUserAddresses(addrRes.data || []);
+        setWasteCategories(catRes.data || []);
+      } catch (err) {
+        console.error("Error setting options:", err);
+      }
+    }
+    fetchFormOptions();
+  }, []);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -109,41 +125,62 @@ export default function RequestPickup() {
 
   function validate() {
     const newErrors = {};
-    if (form.fullName.trim().length < 2)
-      newErrors.fullName = "Please enter your full name.";
-    if (!/^(\+977[\s-]?)?9[78]\d{8}$/.test(form.phone.replace(/\s/g, "")))
-      newErrors.phone = "Enter a valid Nepali phone number (e.g. 9812345678).";
-    if (form.address.trim().length < 4)
-      newErrors.address = "Please enter your location or address.";
-    if (!form.wasteType) newErrors.wasteType = "Please select a waste type.";
-    if (!form.weight) newErrors.weight = "Please select an approximate weight.";
+    if (!form.fullName) newErrors.fullName = "Please enter full name.";
+    if (!form.category_id)
+      newErrors.category_id = "Please select a waste category.";
+    if (!form.estimated_weight_kg || isNaN(form.estimated_weight_kg))
+      newErrors.estimated_weight_kg = "Enter estimated weight (numeric kg).";
     if (!form.date || form.date < todayStr)
-      newErrors.date = "Please select today or a future date.";
+      newErrors.date = "Select a valid pick up date.";
     return newErrors;
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     const newErrors = validate();
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
     setSubmitting(true);
-    setTimeout(() => {
-      const id = addRequest(form);
-      setRefNumber(id);
+
+    try {
+      const token = localStorage.getItem("token");
+
+      // Combine date string and time slot into a clean Timestamp format
+      const preferredTimestamp = `${form.date} ${form.timeSlot === "morning" ? "08:00:00" : form.timeSlot === "midday" ? "12:00:00" : "16:00:00"}`;
+
+      const payload = {
+        category_id: parseInt(form.category_id),
+        user_address_id: parseInt(form.user_address_id) || 1, // Fallback if relational mapping is direct
+        estimated_weight_kg: parseFloat(form.estimated_weight_kg),
+        preferred_pickup_time: preferredTimestamp,
+        notes: form.notes,
+      };
+
+      const response = await axios.post(
+        "/api/collections/requests",
+        payload,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+
+      setRefNumber(response.data?.id || "Recived");
       setSubmitting(false);
       setSubmitted(true);
-    }, 1200);
+    } catch (err) {
+      setSubmitting(false);
+      setErrors({ global: "Failed to post data records to Flask API server." });
+    }
   }
 
   function handleReset() {
     setForm({
-      fullName: user?.fullName || "",
+      fullName: user?.fullName || user?.name || user?.username || "",
       phone: user?.phone || "",
-      address: user?.address || "",
-      wasteType: "",
-      weight: "",
+      user_address_id: "",
+      category_id: "",
+      estimated_weight_kg: "",
       date: todayStr,
       timeSlot: "morning",
       notes: "",
@@ -156,20 +193,29 @@ export default function RequestPickup() {
   return (
     <>
       <p className="text-center text-[13px] text-gray-500 mb-2">
-        <a href="/" className="text-[#2d8a47] hover:underline">Home</a>
+        <a href="/" className="text-[#2d8a47] hover:underline">
+          Home
+        </a>
         {" › "}
         Request Pickup
       </p>
 
-      <h1 className="font-['Sora'] text-[28px] font-bold text-[#1a2e1c] text-center tracking-tight mb-1.5">
+      <h1 className="font-heading text-[28px] font-bold text-[#1a2e1c] text-center tracking-tight mb-1.5">
         Request New Pickup
       </h1>
       <p className="text-sm text-gray-500 text-center mb-8">
-        Fill in the details below to schedule a waste or recycling collection.
+        Fill in the details below to schedule a live database collection
+        request.
       </p>
 
+      {errors.global && (
+        <div className="max-w-xl mx-auto mb-4 bg-red-50 text-red-600 p-3 rounded-lg text-sm text-center">
+          {errors.global}
+        </div>
+      )}
+
       {submitted ? (
-        <SuccessScreen refNumber={refNumber} phone={form.phone} onReset={handleReset} />
+        <SuccessScreen refNumber={refNumber} onReset={handleReset} />
       ) : (
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 max-w-xl mx-auto">
           <div className="grid grid-cols-2 gap-4 mb-5">
@@ -178,7 +224,7 @@ export default function RequestPickup() {
                 name="fullName"
                 value={form.fullName}
                 onChange={handleChange}
-                placeholder="Enter your full name"
+                placeholder="Enter full name"
                 className={`${inputBase} ${errors.fullName ? inputError : inputNormal}`}
               />
             </Field>
@@ -194,43 +240,62 @@ export default function RequestPickup() {
           </div>
 
           <div className="mb-5">
-            <Field label="Location / Address" error={errors.address}>
-              <input
-                name="address"
-                value={form.address}
+            <Field
+              label="Location / Address Selection"
+              error={errors.user_address_id}
+            >
+              <select
+                name="user_address_id"
+                value={form.user_address_id}
                 onChange={handleChange}
-                placeholder="e.g. Thamel, Kathmandu"
-                className={`${inputBase} ${errors.address ? inputError : inputNormal}`}
-              />
+                className={`${inputBase} ${chevron} ${inputNormal}`}
+              >
+                <option value="">Default Address Layout Profile</option>
+                {userAddresses.map((addr) => (
+                  <option key={addr.id} value={addr.id}>
+                    {addr.street_address || `Address Profile #${addr.id}`}
+                  </option>
+                ))}
+              </select>
             </Field>
           </div>
 
           <div className="grid grid-cols-2 gap-4 mb-5">
-            <Field label="Waste Type" error={errors.wasteType}>
+            <Field label="Waste Category Selection" error={errors.category_id}>
               <select
-                name="wasteType"
-                value={form.wasteType}
+                name="category_id"
+                value={form.category_id}
                 onChange={handleChange}
-                className={`${inputBase} ${chevron} ${errors.wasteType ? inputError : inputNormal}`}
+                className={`${inputBase} ${chevron} ${errors.category_id ? inputError : inputNormal}`}
               >
-                <option value="">Select Type</option>
-                {wasteTypes.map((t) => (
-                  <option key={t.value} value={t.value}>{t.label}</option>
-                ))}
+                <option value="">Select Category</option>
+                {wasteCategories.length > 0 ? (
+                  wasteCategories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="1">Plastic Recyclables</option>
+                    <option value="2">Organic Household</option>
+                    <option value="3">Electronic Goods</option>
+                  </>
+                )}
               </select>
             </Field>
-            <Field label="Approximate Weight" error={errors.weight}>
-              <select
-                name="weight"
-                value={form.weight}
+            <Field
+              label="Estimated Weight (in Kg)"
+              error={errors.estimated_weight_kg}
+            >
+              <input
+                type="number"
+                name="estimated_weight_kg"
+                value={form.estimated_weight_kg}
                 onChange={handleChange}
-                className={`${inputBase} ${chevron} ${errors.weight ? inputError : inputNormal}`}
-              >
-                <option value="">Select Range</option>
-                {weightRanges.map((w) => (
-                  <option key={w.value} value={w.value}>{w.label}</option>
-                ))}
-              </select>
+                placeholder="e.g. 12"
+                className={`${inputBase} ${errors.estimated_weight_kg ? inputError : inputNormal}`}
+              />
             </Field>
           </div>
 
@@ -252,9 +317,10 @@ export default function RequestPickup() {
                 onChange={handleChange}
                 className={`${inputBase} ${chevron} ${inputNormal}`}
               >
-                <option value="">Select Time</option>
                 {timeSlots.map((s) => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
                 ))}
               </select>
             </Field>
@@ -280,9 +346,25 @@ export default function RequestPickup() {
           >
             {submitting ? (
               <>
-                <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
-                  <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                <svg
+                  className="w-4 h-4 animate-spin"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeOpacity="0.3"
+                    strokeWidth="3"
+                  />
+                  <path
+                    d="M12 2a10 10 0 0 1 10 10"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
                 </svg>
                 <span className="opacity-70">Submitting…</span>
               </>
