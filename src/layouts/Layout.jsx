@@ -1,23 +1,33 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 
-// Links shown depend on role. Logged-out / resident see the public set.
-function getNavLinks(role) {
-  if (role === "admin") {
+// Links shown depend on auth state and role.
+function getNavLinks(user) {
+  if (!user) {
+    // Not logged in — public marketing nav
+    return [
+      { label: "Home", to: "/" },
+      { label: "About", to: "/about" },
+      { label: "Contact", to: "/contact" },
+      { label: "Blogs", to: "/blogs" },
+      { label: "Team", to: "/team" },
+    ];
+  }
+  if (user.role === "admin") {
     return [
       { label: "Home", to: "/" },
       { label: "Admin Panel", to: "/admin" },
     ];
   }
-  if (role === "collector") {
+  if (user.role === "collector") {
     return [
       { label: "Home", to: "/" },
       { label: "Collector Panel", to: "/collector" },
     ];
   }
-  // resident or logged-out
+  // resident / customer
   return [
     { label: "Home", to: "/" },
     { label: "Request Pickup", to: "/request-pickup" },
@@ -31,8 +41,11 @@ function Navbar() {
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navLinks = getNavLinks(user?.role);
+  const navLinks = getNavLinks(user);
   const isActive = (to) => location.pathname === to;
+
+  const displayName = user?.fullName || user?.name || user?.username || "User";
+  const firstName = displayName.split(" ")[0];
 
   function handleLogout() {
     logout();
@@ -41,22 +54,23 @@ function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-50 h-16 bg-emerald-950 border-b border-emerald-900">
+    <header className="sticky top-0 z-50 h-16 bg-[#062c1e] border-b border-emerald-900/40">
       <div className="h-full flex items-center justify-between px-6 max-w-7xl mx-auto">
-        <Link to="/" className="text-xl font-bold italic text-white">
+        {/* Brand */}
+        <Link to="/" className="font-heading text-xl font-semibold italic text-white">
           Green<span className="text-emerald-400">Cycle</span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden md:flex items-center gap-1 font-body">
           {navLinks.map((link) => (
             <Link
               key={link.to}
               to={link.to}
-              className={`px-3 py-1.5 rounded-md text-sm transition-colors ${
+              className={`px-4 py-1.5 rounded-full text-sm transition-all duration-200 ${
                 isActive(link.to)
-                  ? "bg-emerald-700 text-white font-medium"
-                  : "text-emerald-100 hover:bg-emerald-900"
+                  ? "bg-emerald-700 text-white font-semibold"
+                  : "text-emerald-100/80 hover:text-white hover:bg-emerald-900/50"
               }`}
             >
               {link.label}
@@ -65,22 +79,22 @@ function Navbar() {
         </nav>
 
         {/* Desktop actions */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-3 font-body">
           {user ? (
             <>
               <Link
                 to="/profile"
-                className={`px-3 py-1.5 rounded-md text-sm transition-colors ${
+                className={`px-4 py-1.5 rounded-full text-sm transition-all duration-200 ${
                   isActive("/profile")
-                    ? "bg-emerald-700 text-white font-medium"
-                    : "text-emerald-100 hover:bg-emerald-900"
+                    ? "bg-emerald-700 text-white font-semibold"
+                    : "text-emerald-100/80 hover:text-white hover:bg-emerald-900/50"
                 }`}
               >
-                {user.fullName.split(" ")[0]}
+                {firstName}
               </Link>
               <button
                 onClick={handleLogout}
-                className="px-4 py-1.5 rounded-full bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 transition-colors"
+                className="px-5 py-1.5 rounded-full bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-500 transition-colors"
               >
                 Logout
               </button>
@@ -89,13 +103,13 @@ function Navbar() {
             <>
               <Link
                 to="/login"
-                className="px-4 py-1.5 rounded-full border border-emerald-700 text-emerald-100 text-sm hover:bg-emerald-900 transition-colors"
+                className="px-5 py-1.5 rounded-full border border-emerald-700/60 text-emerald-100 text-sm font-medium hover:bg-emerald-900/50 hover:border-emerald-600 transition-all duration-200"
               >
                 Sign In
               </Link>
               <Link
                 to="/request-pickup"
-                className="px-4 py-1.5 rounded-full bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 transition-colors"
+                className="px-5 py-1.5 rounded-full bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-500 transition-colors"
               >
                 Request Pickup
               </Link>
@@ -115,16 +129,16 @@ function Navbar() {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="md:hidden bg-emerald-950 border-t border-emerald-900 px-4 py-3 space-y-1">
+        <div className="md:hidden bg-[#062c1e] border-t border-emerald-900/40 px-4 py-3 space-y-1 font-body">
           {navLinks.map((link) => (
             <Link
               key={link.to}
               to={link.to}
               onClick={() => setMobileOpen(false)}
-              className={`block px-3 py-2 rounded-md text-sm ${
+              className={`block px-4 py-2.5 rounded-lg text-sm ${
                 isActive(link.to)
-                  ? "bg-emerald-700 text-white font-medium"
-                  : "text-emerald-100 hover:bg-emerald-900"
+                  ? "bg-emerald-700 text-white font-semibold"
+                  : "text-emerald-100/80 hover:bg-emerald-900/50"
               }`}
             >
               {link.label}
@@ -135,21 +149,21 @@ function Navbar() {
             <Link
               to="/profile"
               onClick={() => setMobileOpen(false)}
-              className={`block px-3 py-2 rounded-md text-sm ${
+              className={`block px-4 py-2.5 rounded-lg text-sm ${
                 isActive("/profile")
-                  ? "bg-emerald-700 text-white font-medium"
-                  : "text-emerald-100 hover:bg-emerald-900"
+                  ? "bg-emerald-700 text-white font-semibold"
+                  : "text-emerald-100/80 hover:bg-emerald-900/50"
               }`}
             >
               Profile
             </Link>
           )}
 
-          <div className="flex gap-2 pt-2">
+          <div className="flex gap-2 pt-3">
             {user ? (
               <button
                 onClick={handleLogout}
-                className="flex-1 text-center px-4 py-1.5 rounded-full bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500"
+                className="flex-1 text-center px-4 py-2 rounded-full bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-500"
               >
                 Logout
               </button>
@@ -158,14 +172,14 @@ function Navbar() {
                 <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="flex-1 text-center px-4 py-1.5 rounded-full border border-emerald-700 text-emerald-100 text-sm hover:bg-emerald-900"
+                  className="flex-1 text-center px-4 py-2 rounded-full border border-emerald-700/60 text-emerald-100 text-sm hover:bg-emerald-900/50"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/request-pickup"
                   onClick={() => setMobileOpen(false)}
-                  className="flex-1 text-center px-4 py-1.5 rounded-full bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500"
+                  className="flex-1 text-center px-4 py-2 rounded-full bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-500"
                 >
                   Request Pickup
                 </Link>
@@ -181,28 +195,31 @@ function Navbar() {
 function Footer() {
   const year = new Date().getFullYear();
   const { user } = useAuth();
-  const navLinks = getNavLinks(user?.role);
+  const navLinks = getNavLinks(user);
 
   return (
-    <footer className="bg-emerald-950 border-t border-emerald-900 text-emerald-100">
-      <div className="max-w-7xl mx-auto px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+    <footer className="bg-[#041f15] border-t border-emerald-900/30 text-emerald-100">
+      <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
-          <p className="text-lg font-bold italic text-white mb-2">
+          <p className="font-heading text-lg font-semibold italic text-white mb-3">
             Green<span className="text-emerald-400">Cycle</span>
           </p>
-          <p className="text-sm text-emerald-300 leading-relaxed">
+          <p className="font-body text-sm text-emerald-300/70 leading-relaxed">
             Smarter waste management and recycling for Kathmandu Valley.
           </p>
         </div>
 
         <div>
-          <p className="text-xs uppercase tracking-wider text-emerald-500 font-medium mb-3">
+          <p className="font-body text-xs uppercase tracking-wider text-emerald-500/80 font-semibold mb-4">
             Navigate
           </p>
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-2.5 font-body text-sm">
             {navLinks.map((link) => (
               <li key={link.to}>
-                <Link to={link.to} className="text-emerald-200 hover:text-white transition-colors">
+                <Link
+                  to={link.to}
+                  className="text-emerald-200/70 hover:text-white transition-colors"
+                >
                   {link.label}
                 </Link>
               </li>
@@ -211,19 +228,25 @@ function Footer() {
         </div>
 
         <div>
-          <p className="text-xs uppercase tracking-wider text-emerald-500 font-medium mb-3">
+          <p className="font-body text-xs uppercase tracking-wider text-emerald-500/80 font-semibold mb-4">
             Account
           </p>
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-2.5 font-body text-sm">
             {user ? (
               <li>
-                <Link to="/profile" className="text-emerald-200 hover:text-white transition-colors">
+                <Link
+                  to="/profile"
+                  className="text-emerald-200/70 hover:text-white transition-colors"
+                >
                   My Profile
                 </Link>
               </li>
             ) : (
               <li>
-                <Link to="/login" className="text-emerald-200 hover:text-white transition-colors">
+                <Link
+                  to="/login"
+                  className="text-emerald-200/70 hover:text-white transition-colors"
+                >
                   Sign In
                 </Link>
               </li>
@@ -232,10 +255,10 @@ function Footer() {
         </div>
 
         <div>
-          <p className="text-xs uppercase tracking-wider text-emerald-500 font-medium mb-3">
+          <p className="font-body text-xs uppercase tracking-wider text-emerald-500/80 font-semibold mb-4">
             Contact
           </p>
-          <ul className="space-y-2 text-sm text-emerald-200">
+          <ul className="space-y-2.5 font-body text-sm text-emerald-200/70">
             <li>Kathmandu, Nepal</li>
             <li>hello@greencycle.np</li>
             <li>+977-1-4XXXXXX</li>
@@ -243,8 +266,10 @@ function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-emerald-900 px-6 py-4 text-center text-xs text-emerald-400">
-        © {year} GreenCycle. All rights reserved.
+      <div className="border-t border-emerald-900/30 px-6 py-5 text-center">
+        <p className="font-body text-xs text-emerald-500/60">
+          © {year} GreenCycle. All rights reserved.
+        </p>
       </div>
     </footer>
   );
@@ -252,7 +277,7 @@ function Footer() {
 
 export default function Layout({ children }) {
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <div className="min-h-screen flex flex-col bg-[#FAFAF8]">
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
