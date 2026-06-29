@@ -1,32 +1,62 @@
 import { useState } from "react";
 import { useRequests } from "../context/RequestsContext.jsx";
 
-const TimelineStep = ({ label, time, status }) => {
+const TimelineStep = ({ label, time, status, isLast }) => {
   const isDone = status === "done";
   const isActive = status === "active";
   const isUpcoming = status === "upcoming";
 
   return (
-    <li className="flex gap-4 items-start pb-5 last:pb-0 relative">
+    <li className="flex gap-4 items-start relative">
+      {/* Connector line */}
+      {!isLast && (
+        <div
+          className={`absolute left-[11px] top-7 bottom-0 w-0.5 ${
+            isDone ? "bg-emerald-400" : "bg-gray-200"
+          }`}
+        />
+      )}
+
+      {/* Node */}
       <div
-        className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 relative z-10 mt-0.5
-          ${isDone ? "bg-[#2d8a47] border-[#2d8a47]" : ""}
-          ${isActive ? "bg-white border-[#2d8a47] ring-4 ring-[#d1fae5]" : ""}
-          ${isUpcoming ? "bg-[#f5f0e8] border-[#d4cfc5]" : ""}
+        className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 relative z-10 mt-0.5 transition-all duration-300
+          ${isDone ? "bg-emerald-600 border-emerald-600 shadow-sm shadow-emerald-200" : ""}
+          ${isActive ? "bg-white border-emerald-600 ring-4 ring-emerald-100" : ""}
+          ${isUpcoming ? "bg-gray-50 border-gray-200" : ""}
         `}
       >
         {isDone && (
-          <svg viewBox="0 0 12 12" className="w-3 h-3 stroke-white fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            viewBox="0 0 12 12"
+            className="w-3 h-3 stroke-white fill-none"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <polyline points="2,6 5,9 10,3" />
           </svg>
         )}
-        {isActive && <span className="w-2.5 h-2.5 rounded-full bg-[#2d8a47] animate-pulse" />}
+        {isActive && (
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse" />
+        )}
       </div>
-      <div>
-        <p className={`text-sm font-medium ${isUpcoming ? "text-gray-400" : "text-[#1a2e1c]"}`}>
+
+      {/* Content */}
+      <div className="pb-6">
+        <p
+          className={`text-sm font-medium ${
+            isUpcoming ? "text-gray-400" : "text-emerald-950"
+          }`}
+        >
           {label}
         </p>
-        <p className="text-xs text-gray-400 mt-0.5">{time}</p>
+        <p
+          className={`text-xs mt-0.5 ${
+            isUpcoming ? "text-gray-300" : "text-gray-400"
+          }`}
+        >
+          {time}
+        </p>
       </div>
     </li>
   );
@@ -38,10 +68,19 @@ function buildTimeline(status) {
   const idx = stages.indexOf(status);
 
   const labels = [
-    { label: "Request Confirmed", time: "Submitted" },
-    { label: "Collector Assigned", time: idx >= 1 ? "Assigned" : "Pending" },
-    { label: "En Route to Pickup", time: idx >= 2 ? "On the way" : "Pending" },
-    { label: "Pickup Completed", time: idx >= 3 ? "Completed" : "Pending" },
+    { label: "Request Confirmed", time: "Submitted successfully" },
+    {
+      label: "Collector Assigned",
+      time: idx >= 1 ? "Collector matched" : "Waiting for assignment",
+    },
+    {
+      label: "En Route to Pickup",
+      time: idx >= 2 ? "Collector on the way" : "Waiting",
+    },
+    {
+      label: "Pickup Completed",
+      time: idx >= 3 ? "Successfully collected" : "Waiting",
+    },
   ];
 
   return labels.map((l, i) => ({
@@ -78,132 +117,316 @@ export default function TrackRequest() {
   };
 
   return (
-    <div className="pb-16" style={{ fontFamily: "'Inter', sans-serif" }}>
-      <div className="text-xs text-gray-400 mb-4">
-        <span className="hover:text-gray-600 cursor-pointer">Home</span>
-        <span className="mx-1">›</span>
-        <span className="text-gray-500 font-medium">Track Request</span>
-      </div>
+    <div className="max-w-3xl mx-auto px-6 py-10">
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center gap-2 text-xs text-gray-400 mb-4">
+          <a href="/" className="text-emerald-700 hover:text-emerald-800 transition-colors">
+            Home
+          </a>
+          <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 18l6-6-6-6" />
+          </svg>
+          <span className="text-gray-500 font-medium">Track Request</span>
+        </div>
 
-      <div className="max-w-2xl">
-        <h1 className="text-[26px] font-semibold text-[#1a2e1c] tracking-tight mb-1.5" style={{ fontFamily: "'Sora', sans-serif" }}>
+        <h1 className="font-heading text-3xl font-bold text-emerald-950 tracking-tight mb-2">
           Track Your Request
         </h1>
-        <p className="text-sm text-gray-400 mb-6">
-          Enter your Request ID to check live collection status.
+        <p className="text-sm text-gray-500 leading-relaxed">
+          Enter your Request ID to check the live collection status and timeline.
         </p>
+      </div>
 
-        <div className="flex gap-2.5 mb-8">
-          <input
-            type="text"
-            value={inputVal}
-            onChange={(e) => setInputVal(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="#GMS12345"
-            maxLength={12}
-            className="flex-1 h-[46px] rounded-xl border-[1.5px] border-[#d4cfc5] bg-white px-4 text-sm text-[#1a2e1c] outline-none focus:border-[#2d8a47] transition-colors placeholder-gray-300"
-          />
+      {/* Search bar */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
+        <div className="flex gap-3">
+          <div className="relative flex-1">
+            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-4.5 h-4.5"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+            </div>
+            <input
+              type="text"
+              value={inputVal}
+              onChange={(e) => setInputVal(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Enter request ID (e.g. GMS12345)"
+              maxLength={12}
+              className="w-full h-12 rounded-xl border border-gray-200 bg-gray-50/50 pl-11 pr-4 text-sm text-emerald-950 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10 focus:bg-white transition-all placeholder:text-gray-400"
+            />
+          </div>
           <button
             onClick={handleTrack}
             disabled={state === "loading"}
-            className="h-[46px] px-5 bg-[#2d8a47] hover:bg-[#246e39] disabled:bg-[#9dc9aa] text-white rounded-xl text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap"
+            className="h-12 px-6 bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300 text-white rounded-xl text-sm font-semibold flex items-center gap-2 transition-all duration-200 active:scale-[0.98] shadow-sm shadow-emerald-900/10 whitespace-nowrap"
           >
             {state === "loading" ? (
-              <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
-              <>Track <span className="text-base">→</span></>
+              <>
+                Track
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="w-4 h-4"
+                >
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </>
             )}
           </button>
         </div>
+      </div>
 
-        {state === "loading" && (
-          <div className="text-center py-12">
-            <div className="w-9 h-9 border-[3px] border-[#d1fae5] border-t-[#2d8a47] rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-sm text-gray-400">Looking up request...</p>
-          </div>
-        )}
+      {/* Loading state */}
+      {state === "loading" && (
+        <div className="text-center py-16">
+          <div className="w-10 h-10 border-[3px] border-emerald-100 border-t-emerald-600 rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-sm text-gray-400 font-medium">
+            Looking up your request…
+          </p>
+        </div>
+      )}
 
-        {state === "found" && result && (
-          <div className="flex flex-col gap-3.5">
-            <div className="bg-white rounded-2xl border border-[#e5e0d8] p-5">
-              <div className="flex items-start justify-between mb-4">
+      {/* Found state */}
+      {state === "found" && result && (
+        <div className="space-y-4 animate-in fade-in">
+          {/* Request details card */}
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-50 bg-gray-50/50">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-emerald-100 flex items-center justify-center">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className="w-4.5 h-4.5 text-emerald-700"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <path d="M3 9h18M9 21V9" />
+                  </svg>
+                </div>
                 <div>
-                  <p className="text-[15px] font-semibold text-[#1a2e1c]" style={{ fontFamily: "'Sora', sans-serif" }}>
+                  <p className="font-heading text-sm font-bold text-emerald-950">
                     #{result.id}
                   </p>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    {result.type} Waste · {result.location}, Kathmandu
+                  <p className="text-xs text-gray-400">
+                    {result.type} Waste · {result.location}
                   </p>
                 </div>
-                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
-                  {result.status}
-                </span>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <span
+                className={`text-xs font-semibold px-3 py-1.5 rounded-full ${
+                  result.status === "Collected"
+                    ? "bg-emerald-100 text-emerald-800"
+                    : result.status === "Pending"
+                      ? "bg-amber-50 text-amber-700"
+                      : "bg-blue-50 text-blue-700"
+                }`}
+              >
+                {result.status}
+              </span>
+            </div>
+
+            <div className="px-6 py-5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
                 {[
-                  { label: "Scheduled", value: `${result.date}, ${result.timeSlot}` },
-                  { label: "Location", value: result.location },
-                  { label: "Waste Type", value: result.type },
-                  { label: "Weight Est.", value: result.weight },
-                ].map(({ label, value }) => (
+                  {
+                    label: "Scheduled",
+                    value: `${result.date}`,
+                    sub: result.timeSlot,
+                  },
+                  { label: "Location", value: result.location, sub: "Kathmandu" },
+                  { label: "Waste Type", value: result.type, sub: "Category" },
+                  { label: "Weight", value: result.weight, sub: "Estimated" },
+                ].map(({ label, value, sub }) => (
                   <div key={label}>
-                    <p className="text-[10px] text-gray-400 uppercase tracking-wide mb-0.5">{label}</p>
-                    <p className="text-[13px] font-medium text-gray-600">{value}</p>
+                    <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">
+                      {label}
+                    </p>
+                    <p className="text-sm font-semibold text-emerald-950">
+                      {value}
+                    </p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">{sub}</p>
                   </div>
                 ))}
               </div>
             </div>
+          </div>
 
-            <div className="bg-white rounded-2xl border border-[#e5e0d8] p-5">
-              <p className="text-[15px] font-semibold text-[#1a2e1c] mb-5" style={{ fontFamily: "'Sora', sans-serif" }}>
-                Collection Status
-              </p>
-              <ul className="relative">
-                <div className="absolute left-[11px] top-1.5 bottom-1.5 w-px bg-[#d4cfc5]" />
-                {buildTimeline(result.status).map((step) => (
-                  <TimelineStep key={step.label} {...step} />
-                ))}
-              </ul>
+          {/* Timeline card */}
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="flex items-center gap-2.5 mb-6">
+              <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  className="w-4 h-4 text-emerald-700"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+              </div>
+              <h3 className="font-heading text-[15px] font-bold text-emerald-950">
+                Collection Timeline
+              </h3>
             </div>
 
-            {result.collector && (
-              <div className="bg-white rounded-2xl border border-[#e5e0d8] p-5">
-                <p className="text-[15px] font-semibold text-[#1a2e1c] mb-4" style={{ fontFamily: "'Sora', sans-serif" }}>
-                  Assigned Collector
-                </p>
-                <div className="flex items-center gap-3.5">
-                  <div
-                    className="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800 font-semibold text-sm flex-shrink-0"
-                    style={{ fontFamily: "'Sora', sans-serif" }}
+            <ul className="ml-0.5">
+              {buildTimeline(result.status).map((step, i, arr) => (
+                <TimelineStep
+                  key={step.label}
+                  {...step}
+                  isLast={i === arr.length - 1}
+                />
+              ))}
+            </ul>
+          </div>
+
+          {/* Collector card */}
+          {result.collector && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <div className="flex items-center gap-2.5 mb-5">
+                <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className="w-4 h-4 text-emerald-700"
                   >
-                    {result.collector.split(" ").map((n) => n[0]).join("")}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-[#1a2e1c]">{result.collector}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">Assigned Collector</p>
-                  </div>
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c0-4 4-7 8-7s8 3 8 7" />
+                  </svg>
+                </div>
+                <h3 className="font-heading text-[15px] font-bold text-emerald-950">
+                  Assigned Collector
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-100 to-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-800 font-bold text-sm font-heading">
+                  {result.collector
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")}
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-emerald-950">
+                    {result.collector}
+                  </p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    Verified GreenCycle Collector
+                  </p>
+                </div>
+                <div className="ml-auto">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Active
+                  </span>
                 </div>
               </div>
-            )}
-          </div>
-        )}
+            </div>
+          )}
+        </div>
+      )}
 
-        {state === "notfound" && (
-          <div className="bg-white rounded-2xl border border-[#e5e0d8] p-5">
-            <div className="text-center py-8">
-              <div className="text-5xl mb-4 text-[#d4cfc5]">🔍</div>
-              <p className="text-base font-semibold text-[#1a2e1c] mb-2" style={{ fontFamily: "'Sora', sans-serif" }}>
-                Request not found
+      {/* Not found state */}
+      {state === "notfound" && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8">
+          <div className="text-center py-6">
+            <div className="w-16 h-16 rounded-full bg-gray-50 flex items-center justify-center mx-auto mb-5">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                className="w-8 h-8 text-gray-300"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" strokeLinecap="round" />
+                <path d="M8 11h6" strokeLinecap="round" />
+              </svg>
+            </div>
+            <h3 className="font-heading text-lg font-bold text-emerald-950 mb-2">
+              Request Not Found
+            </h3>
+            <p className="text-sm text-gray-400 max-w-sm mx-auto leading-relaxed">
+              No request matches{" "}
+              <span className="font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+                #{searchedId}
+              </span>
+              . Please double-check the ID from your confirmation SMS or email.
+            </p>
+            <button
+              onClick={() => {
+                setState("idle");
+                setInputVal("");
+              }}
+              className="mt-6 text-sm font-medium text-emerald-700 hover:text-emerald-800 hover:underline transition-colors"
+            >
+              ← Try another ID
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Idle state — helpful tips */}
+      {state === "idle" && (
+        <div className="bg-gradient-to-br from-emerald-50/50 to-white rounded-2xl border border-emerald-100/50 p-6">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="w-4 h-4 text-emerald-700"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4M12 8h.01" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-emerald-950 mb-1">
+                How to find your Request ID
               </p>
-              <p className="text-sm text-gray-400">
-                No request matches{" "}
-                <span className="font-medium text-gray-600">#{searchedId}</span>.
-                Double-check the ID on your confirmation SMS or email.
-              </p>
+              <ul className="text-xs text-gray-500 space-y-1.5 leading-relaxed">
+                <li className="flex items-center gap-2">
+                  <span className="w-1 h-1 rounded-full bg-emerald-400" />
+                  Check your email confirmation after submitting a pickup request
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1 h-1 rounded-full bg-emerald-400" />
+                  Look for the ID in your SMS notification
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1 h-1 rounded-full bg-emerald-400" />
+                  Format: alphanumeric code (e.g. GMS12345)
+                </li>
+              </ul>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
