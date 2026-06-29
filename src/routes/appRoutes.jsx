@@ -3,9 +3,14 @@ import Layout from "../layouts/Layout.jsx";
 import ProtectedRoute from "../components/ProtectedRoute.jsx";
 
 import Home from "../pages/Home.jsx";
+import About from "../pages/About.jsx";
+import Contact from "../pages/Contact.jsx";
+import Blogs from "../pages/Blogs.jsx";
+import Team from "../pages/Team.jsx";
 import RequestPickup from "../pages/RequestPickup.jsx";
 import TrackRequest from "../pages/TrackRequest.jsx";
 import GreenCycleLogin from "../pages/GreenCycleLogin.jsx";
+import Register from "../pages/Register.jsx";
 import Profile from "../pages/Profile.jsx";
 import AdminPanel from "../pages/AdminPanel.jsx";
 import CollectorPanel from "../pages/CollectorPanel.jsx";
@@ -13,8 +18,9 @@ import CollectorPanel from "../pages/CollectorPanel.jsx";
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Full-bleed pages — no shared navbar/footer */}
-      <Route path="/login" element={<GreenCycleLogin />} />
+      {/* Login page with shared navbar/footer */}
+      <Route path="/login" element={<Layout><GreenCycleLogin /></Layout>} />
+      <Route path="/register" element={<Layout><Register /></Layout>} />
       <Route
         path="/admin"
         element={
@@ -34,6 +40,10 @@ export default function AppRoutes() {
 
       {/* Pages that share the public Layout (navbar + footer) */}
       <Route path="/" element={<Layout><Home /></Layout>} />
+      <Route path="/about" element={<Layout><About /></Layout>} />
+      <Route path="/contact" element={<Layout><Contact /></Layout>} />
+      <Route path="/blogs" element={<Layout><Blogs /></Layout>} />
+      <Route path="/team" element={<Layout><Team /></Layout>} />
       <Route
         path="/request-pickup"
         element={
