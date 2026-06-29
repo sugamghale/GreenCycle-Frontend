@@ -60,7 +60,7 @@ export default function Profile() {
             {initial}
           </div>
           <div>
-            <p className="font-['Sora'] text-lg font-bold text-[#1a2e1c]">
+            <p className="font-heading text-lg font-bold text-[#1a2e1c]">
               {user.fullName}
             </p>
             <p className="text-sm text-gray-500 capitalize">{user.role} account</p>
