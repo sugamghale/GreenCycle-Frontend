@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { useRequests } from "../context/RequestsContext.jsx";
+import axios from "axios";
+import { formatNepalDateTime } from "../utils/nepalDateTime.js";
+
+const API_BASE_URL = "/api";
 
 const TimelineStep = ({ label, time, status, isLast }) => {
   const isDone = status === "done";
@@ -62,59 +65,160 @@ const TimelineStep = ({ label, time, status, isLast }) => {
   );
 };
 
-// Map a request's live status to a timeline progression.
-function buildTimeline(status) {
-  const stages = ["Pending", "Assigned", "On the Way", "Collected"];
-  const idx = stages.indexOf(status);
+const STATUS_LABELS = {
+  pending: "Pending",
+  assigned: "Assigned",
+  on_the_way: "On the Way",
+  collected: "Collected",
+};
+
+function formatDateTime(value, fallback = "Waiting") {
+  return formatNepalDateTime(
+    value,
+    {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    },
+    fallback,
+  );
+}
+
+function formatDate(value) {
+  return formatNepalDateTime(
+    value,
+    {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    },
+    "—",
+    "schedule",
+  );
+}
+
+function formatTime(value) {
+  return formatNepalDateTime(
+    value,
+    {
+      hour: "numeric",
+      minute: "2-digit",
+    },
+    "—",
+    "schedule",
+  );
+}
+
+function buildTimeline(request) {
+  const stages = ["pending", "assigned", "on_the_way", "collected"];
+  const idx = Math.max(stages.indexOf(request.statusKey), 0);
+  const assignment = request.assignment;
 
   const labels = [
-    { label: "Request Confirmed", time: "Submitted successfully" },
+    {
+      label: "Request Confirmed",
+      time: formatDateTime(request.created_at, "Submitted successfully"),
+    },
     {
       label: "Collector Assigned",
-      time: idx >= 1 ? "Collector matched" : "Waiting for assignment",
+      time: assignment?.assigned_at
+        ? formatDateTime(assignment.assigned_at)
+        : "Waiting for assignment",
     },
     {
       label: "En Route to Pickup",
-      time: idx >= 2 ? "Collector on the way" : "Waiting",
+      time:
+        idx >= 2
+          ? formatDateTime(request.updated_at, "Collector on the way")
+          : "Waiting",
     },
     {
       label: "Pickup Completed",
-      time: idx >= 3 ? "Successfully collected" : "Waiting",
+      time: assignment?.completed_at
+        ? formatDateTime(assignment.completed_at)
+        : idx >= 3
+          ? formatDateTime(request.updated_at, "Successfully collected")
+          : "Waiting",
     },
   ];
 
-  return labels.map((l, i) => ({
-    ...l,
-    status: i < idx ? "done" : i === idx ? "active" : "upcoming",
+  return labels.map((label, index) => ({
+    ...label,
+    status: index < idx ? "done" : index === idx ? "active" : "upcoming",
   }));
 }
 
+function toDisplayRequest(request) {
+  return {
+    ...request,
+    statusKey: request.status || "pending",
+    status: STATUS_LABELS[request.status] || "Pending",
+    type: request.category?.name || "Unavailable category",
+    location: request.address?.label || "Saved address",
+    date: formatDate(request.preferred_pickup_time),
+    timeSlot: formatTime(request.preferred_pickup_time),
+    weight:
+      request.estimated_weight_kg === null ||
+      request.estimated_weight_kg === undefined
+        ? "Not provided"
+        : `${request.estimated_weight_kg} kg`,
+    collector: request.assignment?.collector?.name || null,
+  };
+}
+
 export default function TrackRequest() {
-  const { getById } = useRequests();
   const [inputVal, setInputVal] = useState("");
-  const [state, setState] = useState("idle"); // idle | loading | found | notfound
+  const [state, setState] = useState("idle"); // idle | loading | found | notfound | error
   const [result, setResult] = useState(null);
   const [searchedId, setSearchedId] = useState("");
+  const [searchError, setSearchError] = useState("");
 
-  const handleTrack = () => {
-    const raw = inputVal.trim().toUpperCase().replace("#", "");
+  async function handleTrack() {
+    const raw = inputVal.trim().replace(/^#/, "");
     if (!raw) return;
-    setSearchedId(raw);
-    setState("loading");
-    setTimeout(() => {
-      const found = getById(raw);
-      if (found) {
-        setResult(found);
-        setState("found");
-      } else {
-        setState("notfound");
-      }
-    }, 900);
-  };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter") handleTrack();
-  };
+    setSearchedId(raw);
+    setResult(null);
+    setSearchError("");
+
+    if (!/^\d+$/.test(raw)) {
+      setState("error");
+      setSearchError("Request IDs are numeric. Enter the number shown after submitting your pickup request.");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setState("error");
+      setSearchError("Please sign in to track your pickup requests.");
+      return;
+    }
+
+    setState("loading");
+    try {
+      const response = await axios.get(
+        `${API_BASE_URL}/collections/requests/${Number(raw)}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      setResult(toDisplayRequest(response.data.request));
+      setState("found");
+    } catch (error) {
+      if (error.response?.status === 404) {
+        setState("notfound");
+      } else {
+        setState("error");
+        setSearchError(
+          error.response?.data?.error ||
+            "Unable to load this request. Please try again.",
+        );
+      }
+    }
+  }
+
+  function handleKeyDown(event) {
+    if (event.key === "Enter") handleTrack();
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-6 py-10">
@@ -158,11 +262,12 @@ export default function TrackRequest() {
             </div>
             <input
               type="text"
+              inputMode="numeric"
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Enter request ID (e.g. GMS12345)"
-              maxLength={12}
+              placeholder="Enter request ID (e.g. 42)"
+              maxLength={10}
               className="w-full h-12 rounded-xl border border-gray-200 bg-gray-50/50 pl-11 pr-4 text-sm text-emerald-950 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10 focus:bg-white transition-all placeholder:text-gray-400"
             />
           </div>
@@ -192,6 +297,12 @@ export default function TrackRequest() {
           </button>
         </div>
       </div>
+
+      {state === "error" && (
+        <div className="bg-red-50 rounded-2xl border border-red-100 p-5 mb-6 text-sm text-red-700">
+          {searchError}
+        </div>
+      )}
 
       {/* Loading state */}
       {state === "loading" && (
@@ -252,7 +363,11 @@ export default function TrackRequest() {
                     value: `${result.date}`,
                     sub: result.timeSlot,
                   },
-                  { label: "Location", value: result.location, sub: "Kathmandu" },
+                  {
+                    label: "Location",
+                    value: result.location,
+                    sub: result.address?.local_body || "Saved address",
+                  },
                   { label: "Waste Type", value: result.type, sub: "Category" },
                   { label: "Weight", value: result.weight, sub: "Estimated" },
                 ].map(({ label, value, sub }) => (
@@ -291,7 +406,7 @@ export default function TrackRequest() {
             </div>
 
             <ul className="ml-0.5">
-              {buildTimeline(result.status).map((step, i, arr) => (
+              {buildTimeline(result).map((step, i, arr) => (
                 <TimelineStep
                   key={step.label}
                   {...step}
@@ -391,7 +506,7 @@ export default function TrackRequest() {
 
       {/* Idle state — helpful tips */}
       {state === "idle" && (
-        <div className="bg-gradient-to-br from-emerald-50/50 to-white rounded-2xl border border-emerald-100/50 p-6">
+        <div className="theme-dark-gradient-panel bg-gradient-to-br from-emerald-50/50 to-white rounded-2xl border border-emerald-100/50 p-6">
           <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center flex-shrink-0 mt-0.5">
               <svg

@@ -14,7 +14,6 @@ export default function Contact() {
         </div>
         <div className="flex items-center gap-3">
           <span className="text-emerald-600 font-semibold">Phone:</span>
-          <span>+977-1-4XXXXXX</span>
         </div>
         <div className="flex items-center gap-3">
           <span className="text-emerald-600 font-semibold">Address:</span>

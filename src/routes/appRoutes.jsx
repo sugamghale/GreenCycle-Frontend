@@ -11,9 +11,10 @@ import RequestPickup from "../pages/RequestPickup.jsx";
 import TrackRequest from "../pages/TrackRequest.jsx";
 import GreenCycleLogin from "../pages/GreenCycleLogin.jsx";
 import Register from "../pages/Register.jsx";
-import Profile from "../pages/Profile.jsx";
+import Profile from "../pages/profile.jsx";
 import AdminPanel from "../pages/AdminPanel.jsx";
 import CollectorPanel from "../pages/CollectorPanel.jsx";
+import ResidentDashboard from "../pages/dashboard.jsx";
 
 export default function AppRoutes() {
   return (
@@ -24,17 +25,21 @@ export default function AppRoutes() {
       <Route
         path="/admin"
         element={
-          <ProtectedRoute allowedRoles={["admin"]}>
-            <AdminPanel />
-          </ProtectedRoute>
+          <Layout>
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminPanel />
+            </ProtectedRoute>
+          </Layout>
         }
       />
       <Route
         path="/collector"
         element={
-          <ProtectedRoute allowedRoles={["collector"]}>
-            <CollectorPanel />
-          </ProtectedRoute>
+          <Layout>
+            <ProtectedRoute allowedRoles={["collector"]}>
+              <CollectorPanel />
+            </ProtectedRoute>
+          </Layout>
         }
       />
 
@@ -44,6 +49,16 @@ export default function AppRoutes() {
       <Route path="/contact" element={<Layout><Contact /></Layout>} />
       <Route path="/blogs" element={<Layout><Blogs /></Layout>} />
       <Route path="/team" element={<Layout><Team /></Layout>} />
+      <Route
+        path="/dashboard"
+        element={
+          <Layout>
+            <ProtectedRoute allowedRoles={["resident"]}>
+              <ResidentDashboard />
+            </ProtectedRoute>
+          </Layout>
+        }
+      />
       <Route
         path="/request-pickup"
         element={

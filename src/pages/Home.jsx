@@ -1,65 +1,58 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  Bell,
+  CalendarDays,
+  CircleCheckBig,
+  Clock3,
+  Leaf,
+  MapPin,
+  Recycle,
+  ShieldCheck,
+  Truck,
+  Users,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import heroLightMode from "../assets/heroLightMode.png";
 
-/* ───────────────────────── Scroll-reveal hook ───────────────────────── */
-function useInView(threshold = 0.2) {
+const fallbackStats = {
+  pickups_completed: 10,
+  active_residents: 5,
+  collectors_on_duty: 1,
+  on_time_rate: 90,
+};
+
+function useInView(threshold = 0.16) {
   const ref = useRef(null);
   const [inView, setInView] = useState(false);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          obs.unobserve(el);
-        }
-      },
-      { threshold },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
+    const element = ref.current;
+    if (!element) return undefined;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setInView(true);
+        observer.unobserve(element);
+      }
+    }, { threshold });
+
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [threshold]);
 
   return [ref, inView];
 }
 
-/* ───────────────────────── Animated counter ───────────────────────── */
-function Counter({ target, suffix = "", duration = 1400 }) {
-  const [ref, inView] = useInView(0.4);
-  const [value, setValue] = useState(0);
-
-  useEffect(() => {
-    if (!inView) return;
-    let start = null;
-    function step(ts) {
-      if (!start) start = ts;
-      const progress = Math.min((ts - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.floor(eased * target));
-      if (progress < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }, [inView, target, duration]);
-
-  return (
-    <span ref={ref} className="tabular-nums">
-      {value.toLocaleString()}
-      {suffix}
-    </span>
-  );
-}
-
-/* ───────────────────────── Reveal-on-scroll wrapper ───────────────────────── */
 function Reveal({ children, delay = 0, className = "" }) {
-  const [ref, inView] = useInView(0.15);
+  const [ref, inView] = useInView();
+
   return (
     <div
       ref={ref}
       className={`transition-all duration-700 ease-out ${
-        inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+        inView ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
       } ${className}`}
       style={{ transitionDelay: `${delay}ms` }}
     >
@@ -68,286 +61,242 @@ function Reveal({ children, delay = 0, className = "" }) {
   );
 }
 
-/* ───────────────────────── Icons ───────────────────────── */
-const Icon = {
-  Truck: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
-      <path d="M1 3h13v13H1z" />
-      <path d="M14 8h4l3 3v5h-7" />
-      <circle cx="5.5" cy="18.5" r="1.5" />
-      <circle cx="17.5" cy="18.5" r="1.5" />
-    </svg>
-  ),
-  Recycle: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
-      <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
-      <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12" />
-      <path d="M14 16l-3 3 3 3" />
-      <path d="M8.293 13.596 7.196 9.5l4.696-1.5" />
-      <path d="M16.504 9.5 12.5 2.5l4.696 1.5" />
-    </svg>
-  ),
-  MapPin: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
-      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1 1 18 0Z" />
-      <circle cx="12" cy="10" r="3" />
-    </svg>
-  ),
-  Bell: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
-      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-    </svg>
-  ),
-  Leaf: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
-      <path d="M11 20A7 7 0 0 1 4 13c0-6 7-13 13-13 0 6-1 9-4 13a7 7 0 0 1-2 7Z" />
-      <path d="M4 13c5 0 9-1 13-5" />
-    </svg>
-  ),
-  Calendar: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <path d="M16 2v4M8 2v4M3 10h18" />
-    </svg>
-  ),
-  CheckCircle: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
-      <path d="M21.801 10A10 10 0 1 1 17 3.335" />
-      <path d="m9 11 3 3L22 4" />
-    </svg>
-  ),
-  ArrowRight: (p) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>
-      <path d="M5 12h14M12 5l7 7-7 7" />
-    </svg>
-  ),
-};
+function Counter({ target, suffix = "" }) {
+  const [ref, inView] = useInView(0.45);
+  const [value, setValue] = useState(0);
 
-/* ───────────────────────── Feature card ───────────────────────── */
-function FeatureCard({ icon: I, title, desc, delay }) {
+  useEffect(() => {
+    if (!inView) return undefined;
+
+    let frameId;
+    const startedAt = performance.now();
+    const duration = 1050;
+
+    const tick = (now) => {
+      const progress = Math.min((now - startedAt) / duration, 1);
+      setValue(Math.floor((1 - (1 - progress) ** 3) * target));
+      if (progress < 1) frameId = requestAnimationFrame(tick);
+    };
+
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, [inView, target]);
+
+  return <span ref={ref}>{value.toLocaleString()}{suffix}</span>;
+}
+
+function FeatureCard({ Icon, title, description, delay }) {
   return (
     <Reveal delay={delay}>
-      <div className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 p-7">
-        <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-5 group-hover:scale-110 group-hover:bg-emerald-700 group-hover:text-white transition-all duration-300">
-          <I className="w-6 h-6" />
+      <article className="group h-full rounded-2xl border border-emerald-950/[0.06] bg-white p-5 shadow-[0_8px_26px_rgba(11,72,48,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(11,72,48,0.11)] sm:p-6">
+        <div className="mb-5 grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-emerald-600 transition duration-300 group-hover:bg-emerald-600 group-hover:text-white">
+          <Icon className="h-5 w-5" strokeWidth={2.1} />
         </div>
-        <h3 className="font-heading text-xl font-semibold text-emerald-950 mb-2">
-          {title}
-        </h3>
-        <p className="font-body text-sm text-gray-500 leading-relaxed">{desc}</p>
-      </div>
+        <h3 className="font-heading text-lg font-semibold text-[#073c2a]">{title}</h3>
+        <p className="mt-2 font-body text-xs leading-5 text-slate-500">{description}</p>
+      </article>
     </Reveal>
   );
 }
 
-/* ───────────────────────── Step item ───────────────────────── */
-function Step({ number, icon: I, title, desc, delay }) {
+function ProcessStep({ number, Icon, title, description, delay }) {
   return (
-    <Reveal delay={delay} className="relative flex-1">
+    <Reveal delay={delay} className="relative z-10">
       <div className="flex flex-col items-center text-center">
-        <div className="relative mb-5">
-          <div className="w-16 h-16 rounded-full bg-emerald-700 text-white flex items-center justify-center shadow-lg shadow-emerald-900/20">
-            <I className="w-7 h-7" />
-          </div>
-          <span className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-emerald-950 text-white text-xs font-bold flex items-center justify-center border-2 border-white font-body">
+        <div className="relative grid h-14 w-14 place-items-center rounded-full bg-[#009a67] text-white shadow-[0_7px_15px_rgba(0,124,83,0.22)] sm:h-16 sm:w-16">
+          <Icon className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={1.85} />
+          <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full border-2 border-white bg-[#073c2a] font-body text-[0.55rem] font-bold text-white">
             {number}
           </span>
         </div>
-        <h3 className="font-heading text-lg font-semibold text-emerald-950 mb-1.5">
-          {title}
-        </h3>
-        <p className="font-body text-sm text-gray-500 max-w-[200px]">{desc}</p>
+        <h3 className="mt-4 font-body text-sm font-bold text-[#124735]">{title}</h3>
+        <p className="mt-1 max-w-[176px] font-body text-[0.68rem] leading-4 text-slate-500">{description}</p>
       </div>
     </Reveal>
   );
 }
 
-/* ───────────────────────── Main Home Page ───────────────────────── */
 export default function Home() {
   const { user } = useAuth();
+  const [communityStats, setCommunityStats] = useState(fallbackStats);
 
-  const heroCTA = !user
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadCommunityStats() {
+      try {
+        const response = await fetch("/api/collections/public-summary");
+        if (!response.ok) throw new Error("Unable to load community statistics.");
+        const payload = await response.json();
+        if (isMounted && payload?.stats) {
+          setCommunityStats({ ...fallbackStats, ...payload.stats });
+        }
+      } catch {
+        // The landing page still communicates meaningful impact while the service is unavailable.
+      }
+    }
+
+    loadCommunityStats();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const heroCTA = !user || user.role === "resident"
     ? [
         { to: "/request-pickup", label: "Request Pickup", primary: true },
         { to: "/track-request", label: "Track Request", primary: false },
       ]
-    : user.role === "resident"
-      ? [
-          { to: "/request-pickup", label: "Request Pickup", primary: true },
-          { to: "/track-request", label: "Track Request", primary: false },
-        ]
-      : user.role === "admin"
-        ? [{ to: "/admin", label: "Go to Admin Panel", primary: true }]
-        : [{ to: "/collector", label: "Go to Collector Panel", primary: true }];
+    : user.role === "admin"
+      ? [{ to: "/admin", label: "Go to Admin Panel", primary: true }]
+      : [{ to: "/collector", label: "Go to Collector Panel", primary: true }];
+
+  const stats = [
+    { label: "Pickups Completed", target: communityStats.pickups_completed, Icon: Recycle },
+    { label: "Active Residents", target: communityStats.active_residents, Icon: Users },
+    { label: "Collectors On Duty", target: communityStats.collectors_on_duty, Icon: Users },
+    { label: "On-Time Rate", target: communityStats.on_time_rate, suffix: "%", Icon: Clock3 },
+  ];
 
   return (
-    <div className="overflow-hidden">
-      {/* ───────────── HERO ───────────── */}
-      <section className="relative bg-[#062c1e]">
-        <div className="max-w-7xl mx-auto px-6 sm:px-10">
-          <div className="flex flex-col items-center text-center py-24 lg:py-32">
+    <div className="overflow-x-hidden bg-[#fdfefd] text-[#073c2a]">
+      <section className="relative isolate bg-white px-4 pt-2 sm:px-6 sm:pt-4">
+        <div
+          className="relative mx-auto min-h-[500px] max-w-[1320px] overflow-hidden bg-white bg-no-repeat sm:min-h-[530px] lg:min-h-[565px]"
+          style={{
+            backgroundImage: `linear-gradient(90deg, #ffffff 0%, rgba(255,255,255,0.98) 30%, rgba(255,255,255,0.62) 46%, rgba(255,255,255,0.12) 61%, rgba(255,255,255,0.1) 76%, rgba(255,255,255,0.72) 91%, #ffffff 100%), url(${heroLightMode})`,
+            backgroundPosition: "center, right center",
+            backgroundRepeat: "no-repeat, no-repeat",
+            backgroundSize: "100% 100%, auto 116%",
+          }}
+        >
+          <div className="relative z-10 max-w-[520px] pt-12 sm:pt-16 lg:origin-top-left lg:scale-110 lg:pl-6 lg:pt-20">
             <Reveal>
-              <span className="inline-flex items-center gap-2 bg-emerald-900/60 text-emerald-300 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full mb-8 font-body border border-emerald-800/40">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                Live in Kathmandu Valley
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/70 px-3 py-1 font-body text-[0.58rem] font-bold tracking-wide text-emerald-600 backdrop-blur-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                LIVE IN KATHMANDU
               </span>
             </Reveal>
 
-            <Reveal delay={100}>
-              <h1 className="font-heading text-[clamp(2.5rem,5.5vw,4.5rem)] font-semibold text-white leading-[1.1] mb-6 max-w-3xl">
-                Keep our city{" "}
-                <br className="hidden sm:block" />
-                <span className="italic text-emerald-400">clean and green.</span>
+            <Reveal delay={80}>
+              <h1 className="mt-5 max-w-[460px] font-heading text-[2.65rem] font-semibold leading-[0.97] tracking-[-0.045em] text-[#063a29] sm:text-6xl">
+                Keep our city<br />
+                <span className="text-[#009b67]">clean and green.</span>
               </h1>
             </Reveal>
 
-            <Reveal delay={200}>
-              <p className="font-body text-emerald-100/60 text-base sm:text-lg leading-relaxed mb-10 max-w-xl">
+            <Reveal delay={150}>
+              <p className="mt-5 max-w-[375px] font-body text-xs leading-5 text-slate-500 sm:text-sm sm:leading-6">
                 A smarter way to manage waste and recycling for a cleaner, healthier tomorrow. Schedule pickups, track collection, and measure your environmental impact.
               </p>
             </Reveal>
 
-            <Reveal delay={300}>
-              <div className="flex flex-wrap items-center justify-center gap-4">
+            <Reveal delay={220}>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
                 {heroCTA.map((cta) => (
                   <Link
                     key={cta.to}
                     to={cta.to}
-                    className={`font-body inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-semibold text-sm transition-all duration-200 ${
+                    className={`inline-flex items-center gap-2 rounded-full px-5 py-3 font-body text-xs font-bold transition duration-200 ${
                       cta.primary
-                        ? "bg-emerald-600 text-white hover:bg-emerald-500 hover:scale-[1.03] shadow-lg shadow-emerald-900/40"
-                        : "border border-emerald-700/60 text-emerald-100 hover:bg-emerald-900/40 hover:border-emerald-600"
+                        ? "bg-[#009b67] text-white shadow-[0_8px_18px_rgba(0,143,94,0.22)] hover:bg-[#00875a] hover:shadow-[0_10px_22px_rgba(0,143,94,0.3)]"
+                        : "border border-emerald-100 bg-white/90 text-[#174e3c] shadow-sm hover:border-emerald-300 hover:bg-white"
                     }`}
                   >
+                    {cta.primary ? <ArrowRight className="h-3.5 w-3.5" /> : <MapPin className="h-3.5 w-3.5 text-[#009b67]" />}
                     {cta.label}
-                    {cta.primary && <Icon.ArrowRight className="w-4 h-4" />}
                   </Link>
                 ))}
               </div>
             </Reveal>
-          </div>
-        </div>
 
-        {/* Decorative glow */}
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-emerald-600/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-20 right-1/4 w-64 h-64 bg-emerald-500/3 rounded-full blur-3xl pointer-events-none" />
+            <Reveal delay={290}>
+              <div className="mt-6 flex items-center gap-3">
+                <div className="flex -space-x-2">
+                  {["A", "S", "M", "K"].map((initial, index) => (
+                    <span
+                      key={initial}
+                      className="grid h-6 w-6 place-items-center rounded-full border-2 border-white bg-emerald-100 font-body text-[0.52rem] font-bold text-emerald-700"
+                      style={{ backgroundColor: ["#f3c6a5", "#8cae87", "#ddbc92", "#6b9e8e"][index] }}
+                    >
+                      {initial}
+                    </span>
+                  ))}
+                </div>
+                <p className="font-body text-[0.6rem] leading-3 text-slate-500">Join thousands of residents already<br />making Kathmandu cleaner.</p>
+              </div>
+            </Reveal>
+          </div>
+
+        </div>
       </section>
 
-      {/* ───────────── STATS STRIP ───────────── */}
-      <section className="bg-[#041f15] py-12 border-t border-emerald-900/30">
-        <div className="max-w-5xl mx-auto px-6 grid grid-cols-2 sm:grid-cols-4 gap-8 text-center">
-          {[
-            { value: 3000, suffix: "+", label: "Pickups Completed" },
-            { value: 700, suffix: "+", label: "Active Residents" },
-            { value: 10, suffix: "+", label: "Collectors on Duty" },
-            { value: 98, suffix: "%", label: "On-Time Rate" },
-          ].map((s) => (
-            <Reveal key={s.label}>
-              <p className="font-heading text-3xl sm:text-4xl font-semibold text-white mb-1">
-                <Counter target={s.value} suffix={s.suffix} />
-              </p>
-              <p className="font-body text-xs sm:text-sm text-emerald-400/70 uppercase tracking-wide">
-                {s.label}
-              </p>
-            </Reveal>
+      <section className="relative z-20 -mt-6 px-4 sm:-mt-8 sm:px-6" aria-label="GreenCycle community statistics">
+        <div className="mx-auto grid max-w-[1180px] grid-cols-2 overflow-hidden rounded-2xl bg-[#064d38] px-4 py-5 shadow-[0_14px_26px_rgba(4,73,52,0.14)] sm:grid-cols-4 sm:px-7 sm:py-6">
+          {stats.map(({ label, target, suffix, Icon }, index) => (
+            <div key={label} className={`flex items-center justify-center gap-3 px-2 sm:gap-4 sm:px-5 ${index ? "sm:border-l sm:border-white/15" : ""}`}>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-emerald-400/15 text-emerald-200"><Icon className="h-5 w-5" /></span>
+              <div>
+                <p className="font-body text-xl font-bold leading-6 text-white sm:text-2xl"><Counter target={target} suffix={suffix} /></p>
+                <p className="mt-1 font-body text-xs font-medium text-emerald-100/75 sm:text-sm">{label}</p>
+              </div>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* ───────────── FEATURES ───────────── */}
-      <section className="bg-[#FAFAF8] py-24">
-        <div className="max-w-6xl mx-auto px-6">
+      <section className="bg-[#fdfefd] px-4 pb-20 pt-14 sm:px-6 sm:pb-24 sm:pt-16">
+        <div className="mx-auto max-w-[1080px]">
           <Reveal>
-            <p className="font-body text-center text-emerald-700 text-sm font-semibold uppercase tracking-wider mb-3">
-              Why GreenCycle
-            </p>
+            <p className="text-center font-body text-[0.58rem] font-bold tracking-wide text-[#009b67]">WHY GREENCYCLE</p>
           </Reveal>
-          <Reveal delay={80}>
-            <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-emerald-950 text-center mb-14">
-              Everything you need to manage waste,{" "}
-              <span className="italic text-emerald-700">simply.</span>
+          <Reveal delay={70}>
+            <h2 className="mt-2 text-center font-heading text-2xl font-semibold tracking-[-0.035em] text-[#073c2a] sm:text-3xl">
+              Everything you need to manage waste, <span className="italic text-[#009b67] underline decoration-emerald-200 underline-offset-4">simply.</span>
             </h2>
           </Reveal>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <FeatureCard
-              icon={Icon.Calendar}
-              title="Easy Scheduling"
-              desc="Book a pickup in under a minute — pick your waste type, weight, and preferred time slot."
-              delay={0}
-            />
-            <FeatureCard
-              icon={Icon.MapPin}
-              title="Live Tracking"
-              desc="Follow your collector's progress in real time, from confirmation to doorstep arrival."
-              delay={100}
-            />
-            <FeatureCard
-              icon={Icon.Truck}
-              title="Verified Collectors"
-              desc="Every collector is vetted and zone-assigned, so the right person always shows up."
-              delay={200}
-            />
-            <FeatureCard
-              icon={Icon.Recycle}
-              title="Real Impact"
-              desc="See your contribution to the Valley's recycling rate, pickup after pickup."
-              delay={300}
-            />
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
+            <FeatureCard Icon={CalendarDays} title="Easy Scheduling" description="Book a pickup in under a minute — pick your waste type, weight, and preferred time slot." delay={0} />
+            <FeatureCard Icon={MapPin} title="Live Tracking" description="Follow your collector's progress in real time, from confirmation to doorstep arrival." delay={80} />
+            <FeatureCard Icon={ShieldCheck} title="Verified Collectors" description="Every collector is vetted and zone-assigned, so the right person always shows up." delay={160} />
+            <FeatureCard Icon={Leaf} title="Real Impact" description="See your contribution to the Valley's recycling rate, pickup after pickup." delay={240} />
           </div>
         </div>
       </section>
 
-      {/* ───────────── HOW IT WORKS ───────────── */}
-      <section className="bg-white py-24">
-        <div className="max-w-5xl mx-auto px-6">
+      <section className="bg-white px-4 py-16 sm:px-6 sm:py-20">
+        <div className="mx-auto max-w-[1000px]">
           <Reveal>
-            <p className="font-body text-center text-emerald-700 text-sm font-semibold uppercase tracking-wider mb-3">
-              Simple Process
-            </p>
+            <p className="text-center font-body text-[0.58rem] font-bold tracking-wide text-[#009b67]">SIMPLE PROCESS</p>
           </Reveal>
-          <Reveal delay={80}>
-            <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-emerald-950 text-center mb-16">
-              How it works
-            </h2>
+          <Reveal delay={70}>
+            <h2 className="mt-2 text-center font-heading text-2xl font-semibold tracking-[-0.035em] text-[#073c2a] sm:text-3xl">How it works</h2>
           </Reveal>
-
-          <div className="flex flex-col sm:flex-row items-start gap-10 sm:gap-4">
-            <Step number="1" icon={Icon.Calendar} title="Request" desc="Submit your pickup details in a quick form." delay={0} />
-            <Step number="2" icon={Icon.Bell} title="Get Assigned" desc="A nearby collector is matched to your request." delay={120} />
-            <Step number="3" icon={Icon.Truck} title="Track Live" desc="Watch the collector's status update in real time." delay={240} />
-            <Step number="4" icon={Icon.CheckCircle} title="Collected" desc="Your waste is collected and logged as complete." delay={360} />
+          <div className="relative mt-10 grid grid-cols-2 gap-y-9 sm:mt-12 sm:grid-cols-4 sm:gap-4">
+            <div className="absolute left-[12.5%] right-[12.5%] top-7 hidden border-t border-dashed border-emerald-200 sm:block" />
+            <ProcessStep number="1" Icon={CalendarDays} title="Request" description="Submit your pickup details in a quick form." delay={0} />
+            <ProcessStep number="2" Icon={Bell} title="Get Assigned" description="A nearby collector is matched to your request." delay={90} />
+            <ProcessStep number="3" Icon={Truck} title="Track Live" description="Watch the collector's status update in real time." delay={180} />
+            <ProcessStep number="4" Icon={CircleCheckBig} title="Collected" description="Your waste is collected and logged as complete." delay={270} />
           </div>
         </div>
       </section>
 
-      {/* ───────────── CTA BANNER ───────────── */}
-      <section className="relative bg-[#062c1e] py-20 overflow-hidden">
-        <div className="absolute top-0 left-1/4 w-80 h-80 bg-emerald-600/8 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-1/4 w-60 h-60 bg-emerald-500/5 rounded-full blur-3xl" />
-        <div className="max-w-3xl mx-auto px-6 text-center relative">
-          <Reveal>
-            <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-white mb-4">
-              Ready to clean up your corner of{" "}
-              <span className="italic text-emerald-400">Kathmandu?</span>
-            </h2>
-          </Reveal>
-          <Reveal delay={100}>
-            <p className="font-body text-emerald-200/60 text-base mb-10 max-w-md mx-auto">
-              Join thousands of residents already using GreenCycle to manage
-              their waste pickups.
-            </p>
-          </Reveal>
-          <Reveal delay={200}>
-            <Link
-              to={user ? heroCTA[0].to : "/request-pickup"}
-              className="font-body inline-flex items-center gap-2 bg-emerald-600 text-white font-semibold px-8 py-4 rounded-full hover:bg-emerald-500 hover:scale-[1.03] transition-all duration-200 shadow-lg shadow-emerald-900/40"
-            >
-              Get Started
-              <Icon.ArrowRight className="w-4 h-4" />
+      <section className="px-4 pb-10 pt-4 sm:px-6 sm:pb-12">
+        <div className="relative mx-auto max-w-[1180px] overflow-hidden rounded-3xl bg-[#07523d] px-7 py-10 sm:px-16 sm:py-12">
+          <div className="absolute -bottom-24 -left-8 h-48 w-48 rounded-full border-[26px] border-emerald-400/10" />
+          <div className="absolute -right-14 -top-16 h-52 w-52 rounded-full border-[32px] border-emerald-300/10" />
+          <div className="relative flex flex-col items-start justify-between gap-7 sm:flex-row sm:items-center">
+            <div className="max-w-[510px]">
+              <h2 className="font-heading text-3xl font-semibold leading-[1.08] tracking-[-0.035em] text-white sm:text-4xl">
+                Ready to clean up<br />your corner of <span className="italic text-emerald-300">Kathmandu?</span>
+              </h2>
+              <p className="mt-3 max-w-sm font-body text-xs leading-5 text-emerald-100/75">Join thousands of residents already using GreenCycle to manage their waste pickups.</p>
+            </div>
+            <Link to={user ? heroCTA[0].to : "/request-pickup"} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3 font-body text-xs font-bold text-[#008d61] shadow-lg transition hover:-translate-y-0.5 hover:bg-emerald-50">
+              Get Started <ArrowRight className="h-3.5 w-3.5" />
             </Link>
-          </Reveal>
+          </div>
         </div>
       </section>
     </div>

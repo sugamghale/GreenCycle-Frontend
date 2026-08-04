@@ -1,49 +1,77 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import axios from "axios";
 
 const AuthContext = createContext(null);
 const API_BASE_URL = "/api";
 
+function normalizeUser(userData, fallbackRole) {
+  const role = userData?.role || userData?.user_type || fallbackRole;
+  const fullName =
+    userData?.fullName || userData?.name || userData?.username || "User";
+
+  return {
+    ...userData,
+    fullName,
+    role: role === "customer" ? "resident" : role,
+  };
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loginError, setLoginError] = useState("");
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    async function restoreSession() {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        setAuthLoading(false);
+        return;
+      }
+
+      try {
+        const response = await axios.get(`${API_BASE_URL}/users/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setUser(normalizeUser(response.data));
+      } catch {
+        // A missing, expired, or invalid token cannot be restored.
+        localStorage.removeItem("token");
+        setUser(null);
+      } finally {
+        setAuthLoading(false);
+      }
+    }
+
+    restoreSession();
+  }, []);
 
   async function login(credentials) {
     try {
-      // Get the string typed in the input box
-      const rawUsername = credentials.username || credentials.email || "";
-
-      // 🚀 THE CRITICAL ALIGNMENT: Send it as 'email' because Flask expects 'email'
+      const email = credentials.email || "";
       const response = await axios.post(`${API_BASE_URL}/auth/login`, {
-        email: rawUsername.trim(), // 👈 Changed from 'username' to 'email'
+        email: email.trim(),
         password: credentials.password,
+        user_type: credentials.userType,
       });
 
       const { access_token, user: userData } = response.data;
+      const normalizedUser = normalizeUser(userData, credentials.userType);
 
-      // Normalize role: backend uses "customer" but frontend uses "resident"
-      const normalizedRole =
-        userData?.role === "customer" || userData?.user_type === "customer"
-          ? "resident"
-          : userData?.role || userData?.user_type || credentials.userType;
-
-      const normalizedUser = {
-        ...userData,
-        role: normalizedRole,
-      };
-
-      // Save token and state
       localStorage.setItem("token", access_token);
       setUser(normalizedUser);
       setLoginError("");
 
       return {
         success: true,
-        role: normalizedRole,
+        role: normalizedUser.role,
       };
     } catch (error) {
       const errorMsg =
-        error.response?.data?.message || "Invalid username or password.";
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Invalid email or password.";
       setLoginError(errorMsg);
       return { success: false };
     }
@@ -56,18 +84,53 @@ export function AuthProvider({ children }) {
   }
 
   function updateProfile(updates) {
-    setUser((prev) => (prev ? { ...prev, ...updates } : prev));
+    setUser((previousUser) => {
+      if (!previousUser) return previousUser;
+
+      const mergedUser = { ...previousUser, ...updates };
+      const includesNameChange = [
+        "fullName",
+        "name",
+        "first_name",
+        "last_name",
+      ].some((field) => field in updates);
+
+      if (!includesNameChange) {
+        return normalizeUser(mergedUser, previousUser.role);
+      }
+
+      const fullName =
+        updates.fullName ||
+        updates.name ||
+        [mergedUser.first_name, mergedUser.last_name]
+          .filter(Boolean)
+          .join(" ") ||
+        mergedUser.username ||
+        "User";
+
+      return normalizeUser({ ...mergedUser, fullName }, previousUser.role);
+    });
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, login, logout, updateProfile, loginError, setLoginError }}
+      value={{
+        user,
+        login,
+        logout,
+        updateProfile,
+        loginError,
+        setLoginError,
+        authLoading,
+      }}
     >
       {children}
     </AuthContext.Provider>
   );
 }
 
+// This hook intentionally shares the context module with its provider.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");

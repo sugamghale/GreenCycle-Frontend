@@ -9,11 +9,31 @@
   --color-soft-cream: #fcfbfa;
 }
 
+:root {
+  color-scheme: light;
+}
+
 body {
   margin: 0;
+  background: #fdfefd;
+  color: #073c2a;
   font-family: "Manrope", sans-serif;
 }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: "Fraunces", serif;
+}
+
+.home-process-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0.75rem;
+  row-gap: 2.5rem;
+}
+
+@media (min-width: 640px) {
+  .home-process-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
 }

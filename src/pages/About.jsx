@@ -14,10 +14,6 @@ export default function About() {
         illegal dumping, improving collection efficiency, and empowering communities to 
         measure their environmental impact.
       </p>
-      <p className="font-body text-gray-600 leading-relaxed">
-        Founded in 2024, GreenCycle serves over 700 active residents and coordinates 
-        with 10+ certified waste collectors across the valley.
-      </p>
     </div>
   );
 }
